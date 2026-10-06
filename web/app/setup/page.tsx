@@ -1,7 +1,9 @@
 import { getDb } from "@/lib/db";
 import { demoMode } from "@/lib/demo";
 import { demoSetup } from "@/lib/demo-data";
+import { headers } from "next/headers";
 import { authEnabled, productionRuntime } from "@/lib/auth";
+import { PROXY_SECRET_HEADER, proxySecretMatches } from "@/lib/proxy-secret";
 import { loadGarminConnection, loadHevyConnection, type Connection } from "@/lib/connections";
 import { ConnectHevy } from "@/components/connect-hevy";
 import { ConnectGarmin } from "@/components/connect-garmin";
@@ -127,7 +129,13 @@ export default async function SetupPage() {
   // The public demo is read-only and has no owner to set a password, so it shows
   // the connected sample here rather than the password prompt, the same choice the
   // proxy makes for every demo page (#634).
-  if (productionRuntime() && !authEnabled() && !demoMode()) return <SetPasswordFirst />;
+  // Fork: a request the trusted proxy vouched for is signed in by the proxy's
+  // own login, so it needs no dashboard password. Checked on this request, not
+  // just "is a secret configured": /setup is served without a password, so a
+  // client that bypasses the proxy reaches it too and must still see the gate.
+  // headers() would force a dynamic render, so the static demo skips it.
+  const vouched = !demoMode() && (await proxySecretMatches((await headers()).get(PROXY_SECRET_HEADER)));
+  if (productionRuntime() && !authEnabled() && !demoMode() && !vouched) return <SetPasswordFirst />;
   const data = await loadSetup();
   const hevyConnected = data.hevy.connected;
   const garminConnected = data.garmin.connected;
