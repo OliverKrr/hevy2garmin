@@ -7,6 +7,9 @@ import { SettingsForm } from "@/components/settings-form";
 import { DangerZone } from "@/components/danger-zone";
 import { SessionsCard } from "@/components/sessions-card";
 import { ScanDuplicates } from "@/components/scan-duplicates";
+import { headers } from "next/headers";
+import { authEnabled } from "@/lib/auth";
+import { PROXY_SECRET_HEADER, proxySecretMatches } from "@/lib/proxy-secret";
 import { serverSyncSchedule } from "@/lib/server-schedule";
 
 import { connection } from "next/server";
@@ -138,6 +141,8 @@ function StatusPill({ status }: { status: string }) {
 
 export default async function SettingsPage() {
   if (!demoMode()) await connection();
+  // Fork: headers() would force a dynamic render, so the static demo skips it.
+  const vouchedByProxy = !demoMode() && (await proxySecretMatches((await headers()).get(PROXY_SECRET_HEADER)));
   const data = await loadSettings();
   if (data.dbDown) return <DatabaseDownPage title="Settings" />;
   const cfg = (key: string): Record<string, unknown> =>
@@ -287,11 +292,14 @@ export default async function SettingsPage() {
         )}
       </section>
 
-      {/* Sessions & security */}
-      <section className="mt-8">
-        <h2 className="mb-3 text-lg font-semibold text-text">Sessions &amp; security</h2>
-        <SessionsCard />
-      </section>
+      {/* Sessions & security. Fork: hidden when the trusted proxy signed this request in and
+          the app has no password, because then there are no dashboard sessions to revoke. */}
+      {(authEnabled() || !vouchedByProxy) && (
+        <section className="mt-8">
+          <h2 className="mb-3 text-lg font-semibold text-text">Sessions &amp; security</h2>
+          <SessionsCard />
+        </section>
+      )}
 
       {/* Maintenance */}
       <section className="mt-8">
