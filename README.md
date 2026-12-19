@@ -4,6 +4,10 @@
 
 <h1 align="center">hevy2garmin</h1>
 
+> **About this fork.** It runs hevy2garmin on a self-hosted server behind an authenticating reverse proxy: Garmin sign-in happens on the server,
+> the proxy's login replaces the dashboard password, and the app can live under a path prefix. Its own changes are the commits marked `(fork)`;
+> everything else, including the PyPI and npm releases, comes from [drkostas/hevy2garmin](https://github.com/drkostas/hevy2garmin).
+
 <p align="center">
   <a href="https://github.com/drkostas/hevy2garmin/actions/workflows/ci.yml"><img src="https://github.com/drkostas/hevy2garmin/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://pypi.org/project/hevy2garmin/"><img src="https://img.shields.io/pypi/v/hevy2garmin" alt="PyPI"></a>
